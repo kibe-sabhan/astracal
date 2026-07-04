@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AstraCal Real-Time</title>
+
+  <!-- Astronomy Engine: real-time Sun/Moon calculation -->
+  <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.browser.min.js"></script>
+
+  <style>
+    :root {
+      --bg: #080d1b;
+      --card: #101936;
+      --box: #0c132b;
+      --line: #28345f;
+      --line2: #33406f;
+      --text: #f5f7ff;
+      --muted: #aeb9df;
+      --blue: #9fb0ff;
+      --gold: #ffd166;
+      --earth: #65d6ff;
+      --moon-dark: #111827;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background:
+        radial-gradient(circle at top left, rgba(101, 214, 255, 0.12), transparent 34%),
+        radial-gradient(circle at bottom right, rgba(255, 209, 102, 0.08), transparent 32%),
+        var(--bg);
+      color: var(--text);
+      display: grid;
+      place-items: center;
+      padding: 24px;
+    }
+
+    .card {
+      width: min(1040px, 100%);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 28px;
+      background: rgba(16, 25, 54, 0.94);
+      box-shadow: 0 22px 80px rgba(0,0,0,.42);
+    }
+
+    .top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      margin-bottom: 22px;
+    }
+
+    .label {
+      color: var(--blue);
+      letter-spacing: .12em;
+      text-transform: uppercase;
+      font-size: 13px;
+      margin-bottom: 8px;
+      font-weight: 700;
+    }
+
+    .main {
+      font-size: clamp(34px, 6vw, 62px);
+      font-weight: 850;
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+    }
+
+    .sub {
+      font-size: clamp(18px, 2.3vw, 24px);
+      margin-top: 10px;
+      color: #cbd4ff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 10px 14px;
+      color: var(--muted);
+      background: rgba(12, 19, 43, 0.75);
+      font-size: 13px;
+      white-space: nowrap;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .visuals {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .box {
+      border: 1px solid #263257;
+      border-radius: 16px;
+      padding: 16px;
+      background: rgba(12, 19, 43, 0.88);
+      overflow: hidden;
+    }
+
+    .box span {
+      color: #b7c3f5;
+      font-size: 13px;
+      letter-spacing: .02em;
+    }
+
+    .box b {
+      display: block;
+      color: var(--text);
+      font-size: 20px;
+      margin-top: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-top: 14px;
+      border-radius: 14px;
+      background: var(--box);
+    }
+
+    .months {
+      margin-top: 22px;
+      border-top: 1px solid #263257;
+      padding-top: 18px;
+      font-size: 14px;
+      color: #cbd4ff;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px 18px;
+    }
+
+    .monthItem {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .note {
+      margin-top: 20px;
+      color: var(--muted);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+
+    code {
+      color: var(--gold);
+    }
+
+    @media (max-width: 860px) {
+      .top {
+        display: block;
+      }
+
+      .pill {
+        display: inline-block;
+        margin-top: 16px;
+      }
+
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .visuals {
+        grid-template-columns: 1fr;
+      }
+
+      .months {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 520px) {
+      body {
+        padding: 12px;
+      }
+
+      .card {
+        padding: 18px;
+        border-radius: 18px;
+      }
+
+      .grid {
+        grid-template-columns: 1fr;
+      }
+
+      .months {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <main class="card">
+    <section class="top">
+      <div>
+        <div class="label">AstraCal Real-Time</div>
+        <div class="main" id="mainDate">Loading...</div>
+        <div class="sub" id="mainTime">Astric --:--:--</div>
+      </div>
+      <div class="pill" id="sourceStatus">Source: loading</div>
+    </section>
+
+    <section class="grid">
+      <div class="box">
+        <span>Astra Year</span>
+        <b id="year">—</b>
+      </div>
+
+      <div class="box">
+        <span>Astra Month</span>
+        <b id="month">—</b>
+      </div>
+
+      <div class="box">
+        <span>Lunar Day</span>
+        <b id="day">—</b>
+      </div>
+
+      <div class="box">
+        <span>Hijri Source</span>
+        <b id="hijri">—</b>
+      </div>
+
+      <div class="box">
+        <span>Solar Year Progress</span>
+        <b id="progress">—</b>
+      </div>
+
+      <div class="box">
+        <span>Earth Orbit Degree</span>
+        <b id="orbitDegree">—</b>
+      </div>
+    </section>
+
+    <section class="visuals">
+      <div class="box">
+        <span>Moon Phase</span>
+        <b id="moonPhaseText">Loading...</b>
+        <svg id="moonSvg" viewBox="0 0 360 220" role="img" aria-label="Moon phase diagram"></svg>
+      </div>
+
+      <div class="box">
+        <span>Earth Orbit</span>
+        <b id="orbitText">Loading...</b>
+        <svg id="orbitSvg" viewBox="0 0 360 320" role="img" aria-label="Earth orbit diagram"></svg>
+      </div>
+    </section>
+
+    <section class="months" id="monthList"></section>
+
+    <p class="note">
+      Epoch: <code>1 Muharram AH 1</code>. Tahun Astra dihitung sebagai solar/tropical year sejak epoch Hijrah.
+      Pergantian D dan referensi lunar memakai kalender Hijri-style dari browser:
+      <code>islamic-umalqura</code>. Moon phase memakai <code>Astronomy Engine</code>.
+      Catatan: ini belum kalender resmi Kemenag/rukyat lokal, jadi tanggal lunar bisa beda ±1 hari tergantung otoritas.
+    </p>
+  </main>
+
+  <script>
+    // =======================
+    // CONFIG
+    // =======================
+
+    const TIME_ZONE = "Asia/Jakarta";
+    const HIJRI_CALENDAR = "islamic-umalqura";
+
+    // true  = epoch Hijrah dihitung sebagai Y0.
+    // false = epoch Hijrah dihitung sebagai Y1.
+    const HIJRAH_START_IS_YEAR_ZERO = true;
+
+    // 1 Muharram AH 1 = 16 July 622 Julian.
+    // JavaScript Date uses proleptic Gregorian, equivalent approx = 19 July 622 Gregorian.
+    const EPOCH_UTC_MS = Date.UTC(622, 6, 19, 0, 0, 0);
+
+    // Astric display day = 86,400 seconds.
+    const DAY_MS = 86_400_000;
+
+    // Mean tropical year.
+    const TROPICAL_YEAR_DAYS = 365.24219;
+    const YEAR_MS = TROPICAL_YEAR_DAYS * DAY_MS;
+
+    const ASTRA_MONTHS = [
+      null,
+      "Ortus",
+      "Oriens",
+      "Ascensus",
+      "Vertex",
+      "Culmen",
+      "Fulgor",
+      "Medium",
+      "Reditus",
+      "Declivis",
+      "Vesper",
+      "Umbra",
+      "Renovatio",
+      "Intercalis"
+    ];
+
+    // =======================
+    // BASIC HELPERS
+    // =======================
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    function formatMonthNumber(m) {
+      return `M${pad2(m)}`;
+    }
+
+    function formatAstricTime(msOfDay) {
+      const totalMs = Math.floor(msOfDay);
+      const hh = Math.floor(totalMs / 3_600_000);
+      const mm = Math.floor((totalMs % 3_600_000) / 60_000);
+      const ss = Math.floor((totalMs % 60_000) / 1000);
+      const cs = Math.floor((totalMs % 1000) / 10);
+      return `${pad2(hh)}:${pad2(mm)}:${pad2(ss)}:${pad2(cs)}`;
+    }
+
+    function normalizeDeg(deg) {
+      return ((deg % 360) + 360) % 360;
+    }
+
+    function pointOnCircle(cx, cy, r, deg) {
+      const rad = (deg - 90) * Math.PI / 180;
+      return {
+        x: cx + r * Math.cos(rad),
+        y: cy + r * Math.sin(rad)
+      };
+    }
+
+    // =======================
+    // HIJRI / LUNAR BOUNDARY
+    // =======================
+
+    function getHijriParts(ms) {
+      const fmt = new Intl.DateTimeFormat(
+        `en-u-ca-${HIJRI_CALENDAR}-nu-latn`,
+        {
+          timeZone: TIME_ZONE,
+          year: "numeric",
+          month: "numeric",
+          day: "numeric"
+        }
+      );
+
+      const parts = fmt.formatToParts(new Date(ms));
+      const result = {};
+
+      for (const p of parts) {
+        if (p.type === "year") result.year = Number(p.value);
+        if (p.type === "month") result.month = Number(p.value);
+        if (p.type === "day") result.day = Number(p.value);
+      }
+
+      if (!result.year || !result.month || !result.day) {
+        throw new Error("Failed to parse Hijri date from browser Intl API.");
+      }
+
+      return result;
+    }
+
+    function hijriMonthKey(ms) {
+      const h = getHijriParts(ms);
+      return `${h.year}-${h.month}`;
+    }
+
+    // Count how many Hijri month changes happened since the start of current Astra solar year.
+    // That count becomes M01, M02, ... M13.
+    function getAstraMonthOrdinal(nowMs, astraYearStartMs) {
+      let countMonthChanges = 0;
+      let lastKey = hijriMonthKey(astraYearStartMs);
+
+      // scan daily; enough for UI prototype
+      let t = astraYearStartMs + DAY_MS;
+
+      while (t <= nowMs) {
+        const key = hijriMonthKey(t);
+
+        if (key !== lastKey) {
+          countMonthChanges++;
+          lastKey = key;
+        }
+
+        t += DAY_MS;
+      }
+
+      const ordinal = countMonthChanges + 1;
+      return Math.min(ordinal, 13);
+    }
+
+    // =======================
+    // ASTRA CALCULATION
+    // =======================
+
+    function getAstraCal(nowMs) {
+      const elapsed = nowMs - EPOCH_UTC_MS;
+
+      if (elapsed < 0) {
+        throw new Error("Current time is before AstraCal epoch.");
+      }
+
+      const yearIndex = Math.floor(elapsed / YEAR_MS);
+      const year = HIJRAH_START_IS_YEAR_ZERO ? yearIndex : yearIndex + 1;
+
+      const astraYearStartMs = EPOCH_UTC_MS + yearIndex * YEAR_MS;
+      const yearElapsedMs = nowMs - astraYearStartMs;
+      const yearProgress = yearElapsedMs / YEAR_MS;
+
+      const monthNumber = getAstraMonthOrdinal(nowMs, astraYearStartMs);
+      const hijri = getHijriParts(nowMs);
+
+      const msOfAstricDay = ((elapsed % DAY_MS) + DAY_MS) % DAY_MS;
+      const earthOrbitDeg = normalizeDeg(yearProgress * 360);
+
+      return {
+        year,
+        monthNumber,
+        monthCode: formatMonthNumber(monthNumber),
+        monthName: ASTRA_MONTHS[monthNumber],
+        day: hijri.day,
+        hijri,
+        astricTime: formatAstricTime(msOfAstricDay),
+        yearProgress,
+        earthOrbitDeg
+      };
+    }
+
+    // =======================
+    // MOON PHASE
+    // =======================
+
+    function moonPhaseName(deg) {
+      if (deg < 22.5 || deg >= 337.5) return "New Moon";
+      if (deg < 67.5) return "Waxing Crescent";
+      if (deg < 112.5) return "First Quarter";
+      if (deg < 157.5) return "Waxing Gibbous";
+      if (deg < 202.5) return "Full Moon";
+      if (deg < 247.5) return "Waning Gibbous";
+      if (deg < 292.5) return "Third Quarter";
+      return "Waning Crescent";
+    }
+
+    function renderMoonPhase(now) {
+      const text = document.getElementById("moonPhaseText");
+      const svg = document.getElementById("moonSvg");
+
+      if (typeof Astronomy === "undefined") {
+        text.textContent = "Astronomy Engine gagal dimuat";
+        svg.innerHTML = `
+          <rect width="360" height="220" fill="#0c132b"></rect>
+          <text x="180" y="110" text-anchor="middle" fill="#aeb9df" font-size="14">
+            Cek koneksi internet / CDN
+          </text>
+        `;
+        return;
+      }
+
+      const deg = normalizeDeg(Astronomy.MoonPhase(now));
+      const phase = moonPhaseName(deg);
+      const illum = (1 - Math.cos(deg * Math.PI / 180)) / 2;
+
+      // Simple visual: dark moon disk + light ellipse approximation.
+      // Not physically perfect, but good for UI understanding.
+      const lightWidth = Math.max(2, illum * 104);
+      const moonX = 92;
+      const moonY = 108;
+      const moonR = 52;
+
+      // Marker around small phase wheel.
+      const marker = pointOnCircle(284, 145, 42, deg);
+      text.textContent = `${phase} · ${deg.toFixed(2)}°`;
+
+      svg.innerHTML = `
+        <rect width="360" height="220" fill="#0c132b"></rect>
+
+        <circle cx="${moonX}" cy="${moonY}" r="${moonR}" fill="#111827" stroke="#9fb0ff" stroke-width="2"></circle>
+        <ellipse cx="${moonX}" cy="${moonY}" rx="${lightWidth / 2}" ry="${moonR}" fill="#f5f7ff" opacity="0.96"></ellipse>
+        <circle cx="${moonX}" cy="${moonY}" r="${moonR}" fill="none" stroke="#9fb0ff" stroke-width="2"></circle>
+
+      <text x="168" y="52" fill="#f5f7ff" font-size="16" font-weight="800">${phase}</text>
+      <text x="168" y="78" fill="#9fb0ff" font-size="13">Phase angle: ${deg.toFixed(2)}°</text>
+      <text x="168" y="101" fill="#aeb9df" font-size="12">Illumination: ${(illum * 100).toFixed(1)}%</text>
+      <text x="168" y="124" fill="#9fb0ff" font-size="11">0° new · 180° full</text>
+
+      <circle cx="284" cy="145" r="42" fill="none" stroke="#33406f" stroke-width="2"></circle>
+      <line x1="284" y1="103" x2="284" y2="187" stroke="#263257" stroke-width="1"></line>
+      <line x1="242" y1="145" x2="326" y2="145" stroke="#263257" stroke-width="1"></line>
+      <circle cx="${marker.x}" cy="${marker.y}" r="6" fill="#ffd166"></circle>
+      <text x="284" y="98" text-anchor="middle" fill="#9fb0ff" font-size="10">0°</text>
+      <text x="333" y="149" text-anchor="middle" fill="#9fb0ff" font-size="10">90°</text>
+      <text x="284" y="204" text-anchor="middle" fill="#9fb0ff" font-size="10">180°</text>
+      <text x="235" y="149" text-anchor="middle" fill="#9fb0ff" font-size="10">270°</text>
+      `;
+    }
+
+    // =======================
+    // EARTH ORBIT
+    // =======================
+
+    function renderEarthOrbit(yearProgress, earthOrbitDeg) {
+      const svg = document.getElementById("orbitSvg");
+      const p = pointOnCircle(180, 154, 104, earthOrbitDeg);
+
+      document.getElementById("orbitText").textContent =
+        `Astra solar year · ${earthOrbitDeg.toFixed(2)}°`;
+
+      svg.innerHTML = `
+        <rect width="360" height="320" fill="#0c132b"></rect>
+
+        <circle cx="180" cy="154" r="104" fill="none" stroke="#33406f" stroke-width="2"></circle>
+
+        <line x1="180" y1="154" x2="180" y2="50" stroke="#263257" stroke-width="1"></line>
+        <line x1="180" y1="154" x2="284" y2="154" stroke="#263257" stroke-width="1"></line>
+        <line x1="180" y1="154" x2="180" y2="258" stroke="#263257" stroke-width="1"></line>
+        <line x1="180" y1="154" x2="76" y2="154" stroke="#263257" stroke-width="1"></line>
+
+        <circle cx="180" cy="154" r="22" fill="#ffd166"></circle>
+        <text x="180" y="159" text-anchor="middle" fill="#0b1020" font-size="12" font-weight="900">SUN</text>
+
+        <line x1="180" y1="154" x2="${p.x}" y2="${p.y}" stroke="#9fb0ff" stroke-width="1.5" stroke-dasharray="5 5"></line>
+        <circle cx="${p.x}" cy="${p.y}" r="12" fill="#65d6ff"></circle>
+        <text x="${p.x + 16}" y="${p.y + 5}" fill="#f5f7ff" font-size="12">Earth</text>
+
+        <text x="180" y="34" text-anchor="middle" fill="#9fb0ff" font-size="12">0° / Astra Year Start</text>
+        <text x="310" y="158" text-anchor="middle" fill="#9fb0ff" font-size="12">90°</text>
+        <text x="180" y="292" text-anchor="middle" fill="#9fb0ff" font-size="12">180°</text>
+        <text x="50" y="158" text-anchor="middle" fill="#9fb0ff" font-size="12">270°</text>
+
+        <text x="180" y="306" text-anchor="middle" fill="#aeb9df" font-size="11">
+          Degree = progress within current Astra solar year × 360
+        </text>
+      `;
+    }
+
+    // =======================
+    // RENDER
+    // =======================
+
+    function renderMonthList() {
+      const el = document.getElementById("monthList");
+      el.innerHTML = "";
+
+      for (let i = 1; i <= 13; i++) {
+        const div = document.createElement("div");
+        div.className = "monthItem";
+        div.textContent = `${formatMonthNumber(i)} = ${ASTRA_MONTHS[i]}`;
+        el.appendChild(div);
+      }
+    }
+
+    function render() {
+      try {
+        const nowMs = Date.now();
+        const now = new Date(nowMs);
+        const a = getAstraCal(nowMs);
+
+        document.getElementById("mainDate").textContent =
+          `Y${a.year} · ${a.monthCode} ${a.monthName} · D${a.day}`;
+
+        document.getElementById("mainTime").textContent =
+          `Astric ${a.astricTime}`;
+
+        document.getElementById("year").textContent =
+          `Y${a.year}`;
+
+        document.getElementById("month").textContent =
+          `${a.monthCode} = ${a.monthName}`;
+
+        document.getElementById("day").textContent =
+          `D${a.day}`;
+
+        document.getElementById("hijri").textContent =
+          `${a.hijri.year} AH · M${pad2(a.hijri.month)} · D${a.hijri.day}`;
+
+        document.getElementById("progress").textContent =
+          `${(a.yearProgress * 100).toFixed(6)}%`;
+
+        document.getElementById("orbitDegree").textContent =
+          `${a.earthOrbitDeg.toFixed(2)}°`;
+
+        document.getElementById("sourceStatus").textContent =
+          `Timezone: ${TIME_ZONE} · Hijri: ${HIJRI_CALENDAR}`;
+
+        renderMoonPhase(now);
+        renderEarthOrbit(a.yearProgress, a.earthOrbitDeg);
+      } catch (err) {
+        document.getElementById("mainDate").textContent = "Error";
+        document.getElementById("mainTime").textContent = err.message;
+        document.getElementById("sourceStatus").textContent = "Source: error";
+        console.error(err);
+      }
+    }
+
+    renderMonthList();
+    render();
+    setInterval(render, 1000);
+  </script>
+</body>
+</html>
